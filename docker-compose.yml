@@ -1,0 +1,52 @@
+# Local Development Only - DO NOT use in production
+# For production, use ECS, ALB, and CloudFront as documented in DEPLOYMENT.md
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cloudfront-demo-app
+    ports:
+      - "8080:80"
+      - "8443:443"
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_KEY: ${APP_KEY}
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: cloudfront_db
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      CACHE_STORE: file
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      - mysql
+    networks:
+      - cloudfront-network
+
+  mysql:
+    image: mysql:8.0
+    container_name: cloudfront-demo-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: cloudfront_db
+      MYSQL_USER: laravel
+      MYSQL_PASSWORD: laravel
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - cloudfront-network
+
+volumes:
+  mysql_data:
+
+networks:
+  cloudfront-network:
+    driver: bridge
